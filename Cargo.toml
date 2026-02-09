@@ -1,0 +1,10 @@
+[package]
+name = "simpledoc"
+version = "0.1.0"
+edition = "2024"
+description = "一个文本解析器"
+authors = ["我 <hbd1224@163.com>"]
+readme = "README.md"
+license = "MIT"
+
+[dependencies]

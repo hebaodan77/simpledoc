@@ -1,0 +1,101 @@
+@meta(title=示例文档; author=系统; date=2024-12-10; tags=示例, 语法)
+
+@title[语法示例文档]
+
+@align(center)
+@color(blue)[欢迎使用此标记语言]
+@align(left)
+
+这是一个简单的段落，用于展示段落功能。
+
+这是第二个段落。你可以在这里写任何内容，比如介绍这个文档的目的：演示@bold[区块级]、@italic[内联]和@color(red)[特殊]语法的使用方法。
+
+@title(2)[区块元素示例]
+
+@quote(tip)
+学习新语法时，从简单的例子开始模仿通常是最快的方法。
+@
+
+@title(3)[代码块]
+
+下面是一个Python代码块的例子：
+@code(python)
+def greet(name):
+    """一个简单的问候函数"""
+    print(f"Hello, {name}!")
+    return True
+
+if __name__ == "__main__":
+    greet("World")
+@
+
+@title(3)[引用块]
+
+这里引用一段关于编程的哲思：
+@quote
+编程不是敲击键盘，而是解决问题。
+代码首先是写给人看的，其次才是给机器执行的。
+最好的代码是那些几个月后，作者自己还能轻松理解的代码。
+@
+
+@title(3)[列表与表格]
+
+虽然不是语义化渲染，但功能依然可用。
+@list
+- 前端技术栈：
+    - HTML/CSS
+    - JavaScript
+        - React
+        - Vue
+    - TypeScript
+- 后端技术栈：
+    - Java (Spring)
+    - Python (Django/FastAPI)
+    - Go
+- 数据库：
+    - MySQL
+    - PostgreSQL
+    - MongoDB
+@
+
+以下是一个学生成绩的简单表格：
+@table
+姓名|数学|语文|英语|编程
+张三|95|88|92|98
+李四|87|91|85|95
+王五|92|85|90|88
+@
+
+@divider
+
+@title(2)[内联元素与样式]
+
+@bold[粗体文本]、@italic[斜体文本]和@bold;italic[粗斜体文本]可以组合使用。
+
+使用@incode[print(“Hello”)]来表示代码片段，使用@del[删除线]表示删除的内容，使用@under[下划线]进行强调。
+
+链接和图片的用法：
+欢迎访问@link(https://example.com)[示例网站]，或者查看下面的图片：@img(https://picsum.photos/seed/picsum/200/100)[一张示例风景图]。
+
+颜色和背景：
+这是一段@color(green)[绿色文字]，这是一段@background(#FFFACD)[浅黄色背景的文字]，这是一段@color(purple);background(#F0F8FF)[紫色文字带天蓝色背景]的复合样式。
+
+@divider
+
+@title(2)[特殊区块与复合用法]
+
+@quote(warning)
+请注意：请谨慎使用@bold;color(red)[未经验证]的代码，它可能导致系统不稳定或安全问题。
+@
+
+@quote(question)
+你是否理解了@italic[内联元素]和@bold[区块元素]之间的区别？
+@
+
+这里是一个复合内联的复杂例子：今天的任务@under[非常@bold;color(red)[重要]]，请务必@bold;color(blue)[优先]处理。不要相信@del[过时]的文档，要参考@link(https://docs.example.com)[官方最新指南]。
+
+@align(center)
+@color(darkblue)[文档结束]
+感谢阅读！
+@align(left)
+还有一件事,没别完了加换行符当哨兵️
