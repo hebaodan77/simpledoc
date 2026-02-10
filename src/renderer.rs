@@ -234,7 +234,7 @@ impl HtmlRenderer {
             color: #f00;
         }}
 
-        .waring {{
+        .warning {{
             border-left: 4px solid #f00;
             background-color: #fff5f5;
             padding: 12px 15px;
@@ -242,7 +242,7 @@ impl HtmlRenderer {
             border-radius: 0 4px 4px 0;
         }}
 
-        .waring::before {{
+        .warning::before {{
             content: \"⚠️ Warning\";
             font-weight: bold;
             color: #f00;

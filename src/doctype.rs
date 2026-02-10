@@ -2,6 +2,7 @@ use std::error::Error;
 use std::fmt::{Debug, Display, Formatter};
 
 #[derive(Debug)]
+#[derive(PartialEq)]
 // 唯一使用&str不复杂的地方,省了一点点.to_string.其他enum使用&str会被借用检查器虐爆,你猜我是怎么知道的😭
 pub enum TokenType<'a> {
     // 文本
@@ -31,6 +32,7 @@ pub enum TokenType<'a> {
 }
 
 #[derive(Debug, Clone)]
+#[derive(PartialEq)]
 pub enum Inline {
     Text(String),
     Bold,

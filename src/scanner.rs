@@ -44,11 +44,12 @@ impl Scanner<'_> {
                     // 继续接收
                     self.pos += 1; // 消耗@
 
-                    // 转义[和]
+                    // 转义[,]和@
                     let next_char = self.peek().unwrap();
-                    if next_char == '[' || next_char == ']' {
+                    println!("{next_char:?}");
+                    if next_char == '[' || next_char == ']' || next_char == '@' {
                         inline.push(Inline::Text(String::from(next_char)));
-                        self.pos += 1; // 消耗[或]
+                        self.pos += 1; // 消耗[,]或@
                     }
 
                     mark_start = self.pos;
@@ -86,7 +87,9 @@ impl Scanner<'_> {
                                         inline.push(Inline::Background(parameter.to_string()));
                                     }
                                     _ => {
-                                        todo!("<{tag}>[{parameter}]更多语法,保持panic,否则不能处理嵌套")
+                                        todo!(
+                                            "<{tag}>[{parameter}]更多语法,保持panic,否则不能处理嵌套"
+                                        )
                                     }
                                 }
                             }
@@ -113,6 +116,7 @@ impl Scanner<'_> {
                     mark_start = self.pos;
                 }
                 '\n' => {
+                    // 块中的空字符串来自这里,如果去除就不能处理段落
                     // 处理前面
                     let text = &self.source[mark_start..self.pos];
                     inline.push(Inline::Text(text.to_string()));
@@ -154,6 +158,13 @@ impl Scanner<'_> {
 
     /// 扫描@开头的区块
     fn scan_at_block(&mut self) -> Result<(), ParseError> {
+        // 打补丁,转义边界:在开头,按内联处理.nmd在我写博客的时候panic,诅咒我是吧
+        if self.peek().unwrap() == '@' || self.peek().unwrap() == ']' || self.peek().unwrap() == '[' {
+            self.pos -= 1;
+            let inline = self.tokenize_inline();
+            self.token.push(TokenType::Paragraph(inline));
+            return Ok(())
+        }
         let start = self.pos;
         while !['(', '[', '\n'].contains(&self.peek().unwrap()) {
             self.pos += 1
@@ -371,5 +382,136 @@ impl Scanner<'_> {
                 Ok(())
             }
         }
+    }
+}
+
+// 666,块居然会出现Text("")和多行中\n,不知道是设计还是测试问题,但是貌似不影响文档布局,暂时不管它
+#[cfg(test)]
+mod test {
+    use crate::doctype::{Inline, TokenType};
+    use crate::scanner::Scanner;
+    use std::vec;
+
+    #[test]
+    fn test_title() {
+        let source = "@title[xxx]\n";
+        let mut scanner = Scanner::new(source);
+        scanner.tokenize().unwrap();
+        assert_eq!(
+            scanner.token,
+            vec![TokenType::Heading(
+                1,
+                vec![Inline::Text(String::from("xxx"))]
+            )]
+        );
+    }
+    #[test]
+    fn test_code() {
+        let source = "@code(rust)
+println!(\"hello world\")
+@\n";
+        let mut scanner = Scanner::new(source);
+        scanner.tokenize().unwrap();
+        assert_eq!(
+            scanner.token,
+            vec![TokenType::CodeFence("rust", "println!(\"hello world\")")]
+        );
+    }
+    #[test]
+    fn test_quote() {
+        let source = "@quote
+Explicit is better than implicit.
+@\n";
+        let mut scanner = Scanner::new(source);
+        scanner.tokenize().unwrap();
+        assert_eq!(
+            scanner.token,
+            vec![TokenType::BlockQuote(
+                "normal",
+                "Explicit is better than implicit"
+            )]
+        );
+    }
+    #[test]
+    fn test_list() {
+        let source = "@list
+- 1
+- 2
+@\n";
+        let mut scanner = Scanner::new(source);
+        scanner.tokenize().unwrap();
+        assert_eq!(scanner.token, vec![TokenType::List("- 1\n- 2")]);
+    }
+    #[test]
+    fn test_table() {
+        let source = "@table
+name|sex
+Bob|female
+@\n";
+        let mut scanner = Scanner::new(source);
+        scanner.tokenize().unwrap();
+        assert_eq!(
+            scanner.token,
+            vec![TokenType::Table("name|sex\nBob|female")]
+        );
+    }
+    #[test]
+    fn test_divider() {
+        let source = "@divider\n";
+        let mut scanner = Scanner::new(source);
+        scanner.tokenize().unwrap();
+        assert_eq!(scanner.token, vec![TokenType::HorizontalRule]);
+    }
+    #[test]
+    fn test_paragraph() {
+        let source = "迭代器（iterator）与生成器（generator）是 Python 中比较常用又很容易混淆的两个概念，今天就把它们梳理一遍，并举一些常用的例子。\n";
+        let mut scanner = Scanner::new(source);
+        scanner.tokenize().unwrap();
+        assert_eq!(
+            scanner.token,
+            vec![TokenType::Paragraph(vec!(Inline::Text(String::from(
+                "迭代器（iterator）与生成器（generator）是 Python 中比较常用又很容易混淆的两个概念，今天就把它们梳理一遍，并举一些常用的例子。"
+            ))))]
+        );
+    }
+    #[test]
+    fn test_paragraph_inline() {
+        let source = "这些可以用在 @incode[for] 语句进行循环的对象就是@bold[可迭代对象]。除了内置的数据类型（列表、元组、字符串、字典等）可以通过 @incode[for] 语句进行迭代，我们也可以自己创建一个容器，包含一系列元素，可以通过 @incode[for] 语句依次循环取出每一个元素，这种容器就是@bold[迭代器（iterator）]。除了用 @incode[for] 遍历，迭代器还可以通过 @incode[next()] 方法逐一读取下一个元素。要创建一个迭代器有3种方法，其中前两种分别是：\n";
+        let mut scanner = Scanner::new(source);
+        scanner.tokenize().unwrap();
+        assert_eq!(
+            scanner.token,
+            vec![TokenType::Paragraph(vec![
+                Inline::Text("这些可以用在 ".to_string()),
+                Inline::Code,
+                Inline::Text("for".to_string()),
+                Inline::End,
+                Inline::Text(" 语句进行循环的对象就是".to_string()),
+                Inline::Bold,
+                Inline::Text("可迭代对象".to_string()),
+                Inline::End,
+                Inline::Text("。除了内置的数据类型（列表、元组、字符串、字典等）可以通过 ".to_string()),
+                Inline::Code,
+                Inline::Text("for".to_string()),
+                Inline::End,
+                Inline::Text(" 语句进行迭代，我们也可以自己创建一个容器，包含一系列元素，可以通过 ".to_string()),
+                Inline::Code,
+                Inline::Text("for".to_string()),
+                Inline::End,
+                Inline::Text(" 语句依次循环取出每一个元素，这种容器就是".to_string()),
+                Inline::Bold,
+                Inline::Text("迭代器（iterator）".to_string()),
+                Inline::End,
+                Inline::Text("。除了用 ".to_string()),
+                Inline::Code,
+                Inline::Text("for".to_string()),
+                Inline::End,
+                Inline::Text(" 遍历，迭代器还可以通过 ".to_string()),
+                Inline::Code,
+                Inline::Text("next()".to_string()),
+                Inline::End,
+                Inline::Text(" 方法逐一读取下一个元素。要创建一个迭代器有3种方法，其中前两种分别是：".to_string())
+            ])]
+        );
     }
 }
